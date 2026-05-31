@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏡 Sadie AI — Maintenance Calendar</title>
+<style>
+:root{
+  --sky:#1ca3ec; --sun:#ffb300; --gum:#3a7d44; --sand:#f4ede4; --coral:#ff6f61;
+  --ink:#1f2933; --muted:#6b7785; --card:#ffffff; --line:#e6ddd1;
+  /* category colours */
+  --c-windows:#3da5d9; --c-bedroom:#a06cd5; --c-gutters:#c1742d;
+  --c-indoor:#2bb673; --c-hvac:#00aeb3; --c-garden:#5fa052;
+  --c-plumbing:#e15554; --c-pest:#e6a817;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:linear-gradient(180deg,#e8f6ff 0%, #fff7e8 100%);color:var(--ink);min-height:100vh;padding-bottom:60px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+
+/* ---------- HEADER ---------- */
+header.app{background:linear-gradient(120deg,var(--sky),var(--gum));color:#fff;
+  border-radius:0 0 24px 24px;padding:22px 18px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:1.55rem;letter-spacing:-.5px}
+.brand .sun{font-size:1.8rem}
+.subtitle{opacity:.92;margin-top:4px;font-size:.95rem}
+.ctx{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{background:rgba(255,255,255,.22);backdrop-filter:blur(4px);padding:6px 14px;border-radius:999px;
+  font-size:.85rem;font-weight:600;display:flex;align-items:center;gap:6px}
+.chip button{background:#fff;color:var(--ink);border:none;padding:3px 10px;border-radius:999px;
+  font-size:.75rem;font-weight:700;cursor:pointer;margin-left:4px}
+
+/* ---------- SETUP ---------- */
+.setup-overlay{position:fixed;inset:0;background:rgba(20,40,60,.55);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.setup-card{background:#fff;border-radius:24px;max-width:560px;width:100%;padding:28px;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:92vh;overflow:auto}
+.setup-card h2{font-size:1.4rem;margin-bottom:4px}
+.setup-card p.lead{color:var(--muted);margin-bottom:20px}
+.field-label{font-weight:700;margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+.grid{display:grid;gap:10px}
+.grid.states{grid-template-columns:repeat(4,1fr)}
+.grid.homes{grid-template-columns:repeat(3,1fr)}
+.opt{border:2px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;
+  transition:.15s;background:var(--sand);font-weight:700}
+.opt small{display:block;font-weight:500;color:var(--muted);font-size:.72rem;margin-top:3px}
+.opt .ico{font-size:1.5rem;display:block;margin-bottom:4px}
+.opt:hover{border-color:var(--sky)}
+.opt.sel{border-color:var(--gum);background:#e9f7ec;box-shadow:0 4px 12px rgba(58,125,68,.2)}
+.start-btn{margin-top:24px;width:100%;background:linear-gradient(120deg,var(--sun),var(--coral));
+  color:#fff;border:none;padding:16px;border-radius:14px;font-size:1.05rem;font-weight:800;cursor:pointer;
+  box-shadow:0 8px 18px rgba(255,111,97,.35)}
+.start-btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+
+/* ---------- ALERTS ---------- */
+.alerts{margin-top:18px}
+.alert{background:#fff4d6;border-left:5px solid var(--sun);border-radius:12px;padding:12px 16px;
+  margin-bottom:10px;display:flex;gap:10px;align-items:flex-start}
+.alert.urgent{background:#ffe3e0;border-color:var(--coral)}
+.alert .a-ico{font-size:1.3rem}
+.alert b{display:block;margin-bottom:2px}
+.alert small{color:var(--muted)}
+
+/* ---------- PROGRESS ---------- */
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.stat{background:#fff;border-radius:16px;padding:14px 18px;flex:1;min-width:130px;
+  box-shadow:0 3px 10px rgba(0,0,0,.06);border:1px solid var(--line)}
+.stat .num{font-size:1.7rem;font-weight:800;color:var(--gum)}
+.stat .lbl{color:var(--muted);font-size:.82rem;font-weight:600}
+.bar{height:9px;background:var(--sand);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),var(--gum));border-radius:99px;transition:.4s}
+
+/* ---------- SPOTLIGHT ---------- */
+.section-h{display:flex;align-items:center;justify-content:space-between;margin:26px 0 12px;flex-wrap:wrap;gap:10px}
+.section-h h2{font-size:1.3rem}
+.season-tag{font-size:.85rem;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--sand);color:var(--gum)}
+.spotlight{background:linear-gradient(135deg,#fff,#fff8ec);border:2px solid var(--sun);border-radius:20px;
+  padding:18px;box-shadow:0 6px 20px rgba(255,179,0,.18)}
+.spotlight h3{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+
+/* ---------- FILTERS ---------- */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.fbtn{border:2px solid var(--line);background:#fff;padding:6px 12px;border-radius:999px;font-size:.8rem;
+  font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;transition:.15s}
+.fbtn.active{color:#fff;border-color:transparent}
+
+/* ---------- TASK CARD ---------- */
+.task{background:#fff;border:1px solid var(--line);border-left:6px solid var(--muted);border-radius:14px;
+  padding:13px 15px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start;transition:.15s}
+.task.done{opacity:.55;background:#f6faf6}
+.task.done .t-title{text-decoration:line-through}
+.checkbox{width:26px;height:26px;border:2px solid var(--line);border-radius:8px;cursor:pointer;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:.9rem;color:#fff;transition:.15s;margin-top:2px}
+.checkbox.on{background:var(--gum);border-color:var(--gum)}
+.t-body{flex:1;min-width:0}
+.t-title{font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cat-pill{font-size:.68rem;font-weight:800;color:#fff;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.3px}
+.t-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.meta-badge{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--sand);color:var(--muted)}
+.freq-weekly{background:#e3f2fd;color:#1565c0}
+.freq-monthly{background:#f3e5f5;color:#7b1fa2}
+.freq-seasonal{background:#e8f5e9;color:#2e7d32}
+.freq-annual{background:#fff3e0;color:#e65100}
+.t-why{font-size:.83rem;color:var(--muted);margin-top:7px;line-height:1.45;display:none}
+.t-why.show{display:block}
+.why-toggle{background:none;border:none;color:var(--sky);font-size:.78rem;font-weight:700;cursor:pointer;padding:4px 0;margin-top:4px}
+.service{font-size:.8rem;color:var(--coral);font-weight:700;margin-top:6px;display:flex;align-items:center;gap:5px}
+
+/* ---------- MONTH GRID ---------- */
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;transition:.15s;
+  box-shadow:0 3px 10px rgba(0,0,0,.05)}
+.mcard:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.1)}
+.mcard.current{border-color:var(--sun);border-width:2px}
+.mhead{padding:12px 14px;color:#fff;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.mhead small{font-weight:600;opacity:.9;font-size:.72rem}
+.mbody{padding:12px 14px}
+.mbody .count{font-size:.85rem;color:var(--muted);font-weight:600}
+.mbody .donerow{margin-top:8px}
+.season-summer{background:linear-gradient(120deg,#ff8a5b,#ffb347)}
+.season-autumn{background:linear-gradient(120deg,#c1742d,#e0a458)}
+.season-winter{background:linear-gradient(120deg,#5d8aa8,#7ba7c4)}
+.season-spring{background:linear-gradient(120deg,#5fa052,#9bc995)}
+
+/* ---------- MODAL ---------- */
+.modal{position:fixed;inset:0;background:rgba(20,40,60,.55);display:none;align-items:flex-start;
+  justify-content:center;z-index:40;padding:16px;overflow:auto}
+.modal.open{display:flex}
+.modal-card{background:var(--sand);border-radius:22px;max-width:680px;width:100%;margin-top:30px;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.modal-head{padding:18px 20px;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.modal-head h2{font-size:1.3rem}
+.modal-head .close{background:rgba(255,255,255,.25);border:none;color:#fff;width:34px;height:34px;
+  border-radius:50%;font-size:1.1rem;cursor:pointer;font-weight:700}
+.modal-body{padding:18px 20px;max-height:70vh;overflow:auto}
+
+footer{text-align:center;color:var(--muted);font-size:.78rem;margin-top:30px;padding:0 16px;line-height:1.6}
+
+@media(max-width:680px){
+  .grid.states{grid-template-columns:repeat(2,1fr)}
+  .grid.homes{grid-template-columns:1fr}
+  .months{grid-template-columns:1fr}
+  .brand h1{font-size:1.3rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ SETUP OVERLAY ============ -->
+<div class="setup-overlay" id="setup">
+  <div class="setup-card">
+    <h2>🏡 G'day! Let's set up your home</h2>
+    <p class="lead">We'll build a personalised 12-month maintenance calendar tuned to your climate and home.</p>
+
+    <div class="field-label">📍 Your State / Territory</div>
+    <div class="grid states" id="stateGrid"></div>
+
+    <div class="field-label">🏠 Your Home Type</div>
+    <div class="grid homes" id="homeGrid"></div>
+
+    <button class="start-btn" id="startBtn" disabled>Build my calendar →</button>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" style="display:none">
+  <header class="app">
+    <div class="wrap" style="padding:0">
+      <div class="brand"><span class="sun">☀️</span>
+        <div><h1>Aussie Home Care</h1>
+        <div class="subtitle">Your AI-personalised home maintenance calendar</div></div>
+      </div>
+      <div class="ctx" id="ctx"></div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- alerts -->
+    <div class="alerts" id="alerts"></div>
+
+    <!-- stats -->
+    <div class="stats" id="stats"></div>
+
+    <!-- spotlight -->
+    <div class="section-h">
+      <h2 id="spotTitle">This Month</h2>
+      <span class="season-tag" id="seasonTag"></span>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="spotlight">
+      <h3 id="spotMonthName"></h3>
+      <div id="spotTasks"></div>
+    </div>
+
+    <!-- year overview -->
+    <div class="section-h"><h2>📅 Full Year Overview</h2>
+      <span class="season-tag">Tap a month to view tasks</span></div>
+    <div class="months" id="months"></div>
+
+    <footer>
+      💡 Frequencies are general guidance for Australian homes — adjust to your property.<br>
+      Always use <b>licensed tradespeople</b> for gas, electrical, roof and pest work.<br>
+      Your progress is saved automatically on this device.
+    </footer>
+  </div>
+</div>
+
+<!-- ============ MONTH MODAL ============ -->
+<div class="modal" id="modal">
+  <div class="modal-card">
+    <div class="modal-head" id="modalHead">
+      <h2 id="modalTitle"></h2>
+      <button class="close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/* ===================== DATA ===================== */
+const STATES = {
+  QLD:{name:"Queensland",climate:"tropical"}, NT:{name:"Northern Territory",climate:"tropical"},
+  WA:{name:"Western Australia",climate:"tropical"}, NSW:{name:"New South Wales",climate:"temperate"},
+  SA:{name:"South Australia",climate:"temperate"}, VIC:{name:"Victoria",climate:"cool"},
+  TAS:{name:"Tasmania",climate:"cool"}, ACT:{name:"ACT",climate:"cool"}
+};
+const HOMES = {
+  house:{name:"House",ico:"🏠"}, apartment:{name:"Apartment",ico:"🏢"}, townhouse:{name:"Townhouse",ico:"🏘️"}
+};
+const CATS = {
+  windows:{name:"Windows & Screens",ico:"🪟",col:"var(--c-windows)"},
+  bedroom:{name:"Bedroom & Linen",ico:"🛏️",col:"var(--c-bedroom)"},
+  gutters:{name:"Gutters & Roof",ico:"🍂",col:"var(--c-gutters)"},
+  indoor:{name:"Indoor Cleaning",ico:"🧹",col:"var(--c-indoor)"},
+  hvac:{name:"HVAC & Ventilation",ico:"❄️",col:"var(--c-hvac)"},
+  garden:{name:"Garden & Outdoors",ico:"🌿",col:"var(--c-garden)"},
+  plumbing:{name:"Plumbing & Safety",ico:"🔧",col:"var(--c-plumbing)"},
+  pest:{name:"Pest Control",ico:"🐛",col:"var(--c-pest)"}
+};
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const ALL=[0,1,2,3,4,5,6,7,8,9,10,11];
+// Australian seasons by month index
+function season(m){ if([11,0,1].includes(m))return"summer"; if([2,3,4].includes(m))return"autumn"; if([5,6,7].includes(m))return"winter"; return"spring";}
+const SEASON_LABEL={summer:"☀️ Summer",autumn:"🍂 Autumn",winter:"❄️ Winter",spring:"🌸 Spring"};
+
+/* Task template: {id,cat,title,why,time,freq,months,states('all'|[..]),homes('all'|[..]),service,urgent} */
+const TASKS = [
+  // ---- WEEKLY / MONTHLY (all states & homes) ----
+  {id:"sheets",cat:"bedroom",title:"Wash bed sheets",why:"Fresh sheets reduce dust mites, sweat build-up and allergens — important in humid Aussie summers.",time:"15 mins",freq:"weekly",months:ALL,states:"all",homes:"all"},
+  {id:"vacuum",cat:"indoor",title:"Vacuum carpets & rugs",why:"Regular vacuuming lifts dust, pet hair and the fine grit that wears out carpet fibres.",time:"30 mins",freq:"weekly",months:ALL,states:"all",homes:"all"},
+  {id:"mop",cat:"indoor",title:"Mop hard floors",why:"Stops sticky residue and grit from scratching tiles, timber and vinyl.",time:"20 mins",freq:"fortnightly",months:ALL,states:"all",homes:"all"},
+  {id:"smoke",cat:"plumbing",title:"Test smoke alarms",why:"A 10-second test could save your life. Working alarms are legally required in every Aussie home.",time:"10 mins",freq:"monthly",months:ALL,states:"all",homes:"all"},
+  {id:"rangehood",cat:"hvac",title:"Clean range hood filters",why:"Grease-clogged filters are a fire risk and let cooking odours linger.",time:"15 mins",freq:"monthly",months:ALL,states:"all",homes:"all"},
+  {id:"skirting",cat:"indoor",title:"Clean skirting boards & ceiling fans",why:"Dust on fan blades gets flung around the room — clean fans run quieter and cooler.",time:"25 mins",freq:"monthly",months:ALL,states:"all",homes:"all"},
+  {id:"mow",cat:"garden",title:"Mow lawn & trim edges",why:"Regular mowing keeps grass healthy and reduces snake and pest harbourage near the house.",time:"45 mins",freq:"monthly",months:[8,9,10,11,0,1,2,3],states:"all",homes:["house","townhouse"]},
+
+  // ---- SEASONAL (every 3 months) ----
+  {id:"flyscreen",cat:"windows",title:"Clean fly screens",why:"Fly screens keep mozzies and flies out during summer — clean them so airflow isn't blocked.",time:"30 mins",freq:"seasonal",months:[0,3,6,9],states:"all",homes:"all"},
+  {id:"wintracks",cat:"windows",title:"Clean window tracks",why:"Built-up grime stops windows sliding smoothly and traps moisture that breeds mould.",time:"15 mins",freq:"seasonal",months:[0,3,6,9],states:"all",homes:"all"},
+  {id:"split",cat:"hvac",title:"Clean split-system A/C filters",why:"Dirty filters cut cooling efficiency by up to 15% and recirculate dust and mould spores.",time:"20 mins",freq:"seasonal",months:[0,3,6,9],states:"all",homes:"all"},
+  {id:"mattress",cat:"bedroom",title:"Flip / rotate mattress",why:"Rotating evens out wear and helps your mattress last years longer.",time:"10 mins",freq:"seasonal",months:[0,3,6,9],states:"all",homes:"all"},
+  {id:"showerhead",cat:"plumbing",title:"Clean showerheads",why:"Mineral build-up reduces water pressure and harbours bacteria — a vinegar soak fixes it.",time:"15 mins",freq:"seasonal",months:[1,4,7,10],states:"all",homes:"all"},
+  {id:"tapwasher",cat:"plumbing",title:"Check tap washers for drips",why:"A dripping tap can waste over 20,000L a year — a cheap washer saves water and money.",time:"20 mins",freq:"seasonal",months:[1,4,7,10],states:"all",homes:"all"},
+  {id:"outdoorfurn",cat:"garden",title:"Clean outdoor furniture",why:"Removing dirt, pollen and bird mess stops staining and extends the life of your setting.",time:"30 mins",freq:"seasonal",months:[2,5,8,11],states:"all",homes:["house","townhouse"]},
+
+  // ---- 6-MONTHLY ----
+  {id:"pillows",cat:"bedroom",title:"Wash pillows & duvets",why:"Pillows double in weight over time from dust mites and sweat — wash them twice a year.",time:"60 mins",freq:"seasonal",months:[2,8],states:"all",homes:"all"},
+
+  // ---- ANNUAL / TIME-SENSITIVE (climate aware) ----
+  {id:"gutter_autumn",cat:"gutters",title:"Clean gutters & clear downpipes",why:"Clear gutters before the winter rains so water drains away from your foundations and roof.",time:"90 mins",freq:"annual",months:[3],states:"all",homes:["house","townhouse"],service:"Book a gutter cleaning service if your roof is two storeys or steep.",urgent:true},
+  {id:"gutter_spring",cat:"gutters",title:"Clean gutters before storm season",why:"Spring/summer storms dump huge volumes fast — blocked gutters cause overflow and ceiling leaks.",time:"90 mins",freq:"annual",months:[9],states:"all",homes:["house","townhouse"],service:"Book a gutter cleaning service for hard-to-reach roofs.",urgent:true},
+  {id:"rooftiles",cat:"gutters",title:"Check roof tiles & flashing",why:"Cracked tiles let water in. Spotting them early avoids expensive ceiling repairs.",time:"30 mins",freq:"annual",months:[3,9],states:"all",homes:["house"],service:"Use a licensed roofer for any repairs or steep roofs."},
+  {id:"winseals",cat:"windows",title:"Check window & door seals before summer",why:"Good seals keep the cool air in and the heat (and bugs) out, slashing aircon bills.",time:"25 mins",freq:"annual",months:[10],states:"all",homes:"all"},
+  {id:"airblankets",cat:"bedroom",title:"Air out & swap to winter blankets",why:"Airing stored blankets removes musty smells and mould spores before you sleep under them.",time:"20 mins",freq:"annual",months:[4],states:"all",homes:"all"},
+  {id:"ductedac",cat:"hvac",title:"Service ducted A/C before summer",why:"A pre-summer service catches faults before the heatwave rush when techs are booked out.",time:"Booking",freq:"annual",months:[9],states:"all",homes:"all",service:"Book a licensed HVAC technician for a full service.",urgent:true},
+  {id:"irrigation",cat:"garden",title:"Check irrigation system before summer",why:"Test drippers and timers now so your garden survives water restrictions and heat.",time:"40 mins",freq:"annual",months:[10],states:"all",homes:["house","townhouse"]},
+  {id:"fertilise",cat:"garden",title:"Fertilise lawn & garden beds",why:"Feeding in spring and autumn gives roots the boost they need going into the growing season.",time:"45 mins",freq:"annual",months:[2,8],states:"all",homes:["house","townhouse"]},
+  {id:"pestinspect",cat:"pest",title:"Schedule annual pest & termite inspection",why:"Termites cause more home damage in Australia than fires, floods and storms combined — and insurance won't cover it.",time:"Booking",freq:"annual",months:[7],states:"all",homes:["house","townhouse"],service:"Book a licensed termite/pest inspector for a thorough check.",urgent:true},
+  {id:"spiderwebs",cat:"pest",title:"Clear spider webs & nests before spring",why:"Knocking down webs and nests early keeps spider numbers down as the weather warms.",time:"30 mins",freq:"annual",months:[7],states:"all",homes:"all"},
+  {id:"ants",cat:"pest",title:"Treat for ants (summer)",why:"Ants forage indoors in summer heat looking for water — treat entry points and trails.",time:"20 mins",freq:"annual",months:[11],states:"all",homes:"all"},
+  {id:"anode",cat:"plumbing",title:"Check hot water system anode",why:"The sacrificial anode protects your tank from rust. Checking every ~5 years can double tank life.",time:"Booking",freq:"annual",months:[0],states:"all",homes:["house","townhouse"],service:"Use a licensed plumber to inspect/replace the anode."},
+
+  // ---- TROPICAL: QLD / NT / WA ----
+  {id:"mould",cat:"indoor",title:"Check & treat for mould (wet season)",why:"High humidity makes mould thrive on walls, ceilings and grout — wipe early before it spreads.",time:"30 mins",freq:"monthly",months:[10,11,0,1,2,3],states:["QLD","NT","WA"],homes:"all"},
+  {id:"cyclone",cat:"garden",title:"Cyclone prep: secure loose items & trim trees",why:"Loose furniture and overhanging branches become dangerous projectiles in a cyclone.",time:"90 mins",freq:"annual",months:[9,10],states:["QLD","NT","WA"],homes:["house","townhouse"],service:"Use an arborist for large branches near the house.",urgent:true},
+  {id:"cyclone_kit",cat:"plumbing",title:"Check emergency & cyclone kit",why:"Stock water, torch, batteries and a battery radio before the storm season peaks.",time:"30 mins",freq:"annual",months:[10],states:["QLD","NT","WA"],homes:"all"},
+  {id:"insectscreen_trop",cat:"windows",title:"Inspect insect screens for gaps",why:"In the tropics, even a tiny gap lets mozzies in — check screens monthly through the warm months.",time:"15 mins",freq:"monthly",months:[9,10,11,0,1,2,3],states:["QLD","NT","WA"],homes:"all"},
+
+  // ---- COOL: VIC / TAS / ACT ----
+  {id:"heater",cat:"hvac",title:"Service heater / gas ducted heating before winter",why:"A pre-winter service checks for carbon monoxide leaks and ensures reliable warmth.",time:"Booking",freq:"annual",months:[4],states:["VIC","TAS","ACT"],homes:"all",service:"A licensed gasfitter must test gas heaters for carbon monoxide.",urgent:true},
+  {id:"draught",cat:"windows",title:"Draught-proof doors & windows",why:"Sealing draughts can cut winter heating bills by up to 25% in cool climates.",time:"40 mins",freq:"annual",months:[4],states:["VIC","TAS","ACT"],homes:"all"},
+  {id:"fireplace",cat:"hvac",title:"Clean & sweep fireplace / flue",why:"Creosote build-up in chimneys is a major fire risk — sweep before lighting the first fire.",time:"60 mins",freq:"annual",months:[4,5],states:["VIC","TAS","ACT"],homes:["house","townhouse"],service:"Book a chimney sweep for wood heaters and open fireplaces.",urgent:true},
+  {id:"firewood",cat:"garden",title:"Stock & cover firewood",why:"Dry, seasoned wood burns hotter and cleaner — keep it covered and off the ground.",time:"45 mins",freq:"annual",months:[4],states:["VIC","TAS","ACT"],homes:["house","townhouse"]},
+
+  // ---- TEMPERATE: NSW / SA (bushfire) ----
+  {id:"bushfire_gutter",cat:"gutters",title:"Bushfire prep: clear gutters of leaves",why:"Embers landing in leaf-filled gutters are a leading cause of home loss in bushfires.",time:"60 mins",freq:"annual",months:[8,9],states:["NSW","SA"],homes:["house","townhouse"],service:"Book a gutter clean if your home is in a bushfire-prone area.",urgent:true},
+  {id:"emberguard",cat:"windows",title:"Check ember guards & seal gaps",why:"Fine ember mesh on vents and gaps under 2mm stops embers entering the roof cavity.",time:"40 mins",freq:"annual",months:[8],states:["NSW","SA"],homes:["house","townhouse"]},
+  {id:"firebreak",cat:"garden",title:"Clear vegetation & create defendable space",why:"A cleared zone around the house gives firefighters (and your home) a fighting chance.",time:"120 mins",freq:"annual",months:[8,9],states:["NSW","SA"],homes:["house"]}
+];
+
+/* ===================== STATE ===================== */
+let userState=null, userHome=null;
+const YEAR=new Date().getFullYear();
+const NOW=new Date().getMonth();
+let activeFilter="all";
+let done = JSON.parse(localStorage.getItem("ahc_done")||"{}");
+function saveDone(){localStorage.setItem("ahc_done",JSON.stringify(done));}
+function key(id,m){return `${id}_${m}_${YEAR}`;}
+
+/* ===================== SETUP UI ===================== */
+function buildSetup(){
+  const sg=document.getElementById("stateGrid");
+  Object.entries(STATES).forEach(([k,v])=>{
+    const d=document.createElement("div");d.className="opt";d.dataset.state=k;
+    d.innerHTML=`<span class="ico">📍</span>${k}<small>${v.name}</small>`;
+    d.onclick=()=>{userState=k;[...sg.children].forEach(c=>c.classList.remove("sel"));d.classList.add("sel");checkReady();};
+    sg.appendChild(d);
+  });
+  const hg=document.getElementById("homeGrid");
+  Object.entries(HOMES).forEach(([k,v])=>{
+    const d=document.createElement("div");d.className="opt";d.dataset.home=k;
+    d.innerHTML=`<span class="ico">${v.ico}</span>${v.name}`;
+    d.onclick=()=>{userHome=k;[...hg.children].forEach(c=>c.classList.remove("sel"));d.classList.add("sel");checkReady();};
+    hg.appendChild(d);
+  });
+}
+function checkReady(){document.getElementById("startBtn").disabled=!(userState&&userHome);}
+document.getElementById("startBtn").onclick=()=>{
+  localStorage.setItem("ahc_state",userState);localStorage.setItem("ahc_home",userHome);
+  document.getElementById("setup").style.display="none";
+  document.getElementById("app").style.display="block";
+  render();
+};
+
+/* ===================== FILTER TASKS ===================== */
+function tasksForMonth(m){
+  return TASKS.filter(t=>{
+    if(!t.months.includes(m))return false;
+    if(t.states!=="all"&&!t.states.includes(userState))return false;
+    if(t.homes!=="all"&&!t.homes.includes(userHome))return false;
+    if(activeFilter!=="all"&&t.cat!==activeFilter)return false;
+    return true;
+  });
+}
+function allTasksForMonth(m){ // ignores filter, for counts
+  return TASKS.filter(t=>t.months.includes(m)&&(t.states==="all"||t.states.includes(userState))&&(t.homes==="all"||t.homes.includes(userHome)));
+}
+
+/* ===================== RENDER ===================== */
+function render(){
+  // context chips
+  document.getElementById("ctx").innerHTML=
+    `<span class="chip">📍 ${STATES[userState].name} <button onclick="resetSetup()">change</button></span>
+     <span class="chip">${HOMES[userHome].ico} ${HOMES[userHome].name}</span>
+     <span class="chip">🌏 ${STATES[userState].climate} climate</span>`;
+  document.getElementById("seasonTag").textContent=SEASON_LABEL[season(NOW)];
+  document.getElementById("spotTitle").textContent=`This Month — ${MONTHS[NOW]}`;
+  document.getElementById("spotMonthName").innerHTML=`${SEASON_LABEL[season(NOW)]} &nbsp;·&nbsp; ${MONTHS[NOW]} ${YEAR}`;
+  renderFilters();
+  renderAlerts();
+  renderStats();
+  renderSpotlight();
+  renderMonths();
+}
+
+function renderFilters(){
+  const f=document.getElementById("filters");
+  let html=`<button class="fbtn ${activeFilter==='all'?'active':''}" style="${activeFilter==='all'?'background:var(--gum)':''}" onclick="setFilter('all')">All</button>`;
+  Object.entries(CATS).forEach(([k,v])=>{
+    const on=activeFilter===k;
+    html+=`<button class="fbtn ${on?'active':''}" style="${on?`background:${v.col}`:''}" onclick="setFilter('${k}')">${v.ico} ${v.name}</button>`;
+  });
+  f.innerHTML=html;
+}
+function setFilter(c){activeFilter=c;render();}
+
+function renderAlerts(){
+  // urgent tasks for current month + next month that aren't done
+  const box=document.getElementById("alerts");
+  let alerts=[];
+  [NOW,(NOW+1)%12].forEach((m,idx)=>{
+    allTasksForMonth(m).filter(t=>t.urgent).forEach(t=>{
+      if(!done[key(t.id,m)]){
+        alerts.push({t,m,soon:idx===1});
+      }
+    });
+  });
+  if(!alerts.length){box.innerHTML="";return;}
+  box.innerHTML=alerts.map(a=>`
+    <div class="alert ${a.soon?'':'urgent'}">
+      <span class="a-ico">${a.soon?'⏳':'⚠️'}</span>
+      <div><b>${a.soon?'Coming up in '+MONTHS[a.m]:'Time-sensitive this month'}: ${a.t.title}</b>
+      <small>${a.t.why}${a.t.service?' • '+a.t.service:''}</small></div>
+    </div>`).join("");
+}
+
+function renderStats(){
+  const monthTasks=allTasksForMonth(NOW);
+  const doneCount=monthTasks.filter(t=>done[key(t.id,NOW)]).length;
+  const pct=monthTasks.length?Math.round(doneCount/monthTasks.length*100):0;
+  // year completed
+  let yearTotal=0,yearDone=0;
+  ALL.forEach(m=>allTasksForMonth(m).forEach(t=>{yearTotal++;if(done[key(t.id,m)])yearDone++;}));
+  document.getElementById("stats").innerHTML=`
+    <div class="stat"><div class="num">${doneCount}/${monthTasks.length}</div><div class="lbl">${MONTHS[NOW]} tasks done</div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="stat"><div class="num">${pct}%</div><div class="lbl">This month complete</div></div>
+    <div class="stat"><div class="num">${yearDone}</div><div class="lbl">Tasks done this year</div></div>
+    <div class="stat"><div class="num">${yearTotal}</div><div class="lbl">Total annual tasks</div></div>`;
+}
+
+function taskHTML(t,m){
+  const k=key(t.id,m);const isDone=!!done[k];const c=CATS[t.cat];
+  return `<div class="task ${isDone?'done':''}" style="border-left-color:${c.col}">
+    <div class="checkbox ${isDone?'on':''}" onclick="toggle('${t.id}',${m})">${isDone?'✓':''}</div>
+    <div class="t-body">
+      <div class="t-title">${t.title}
+        <span class="cat-pill" style="background:${c.col}">${c.ico} ${c.name}</span></div>
+      <div class="t-meta">
+        <span class="meta-badge">⏱ ${t.time}</span>
+        <span class="meta-badge freq-${t.freq}">${t.freq.toUpperCase()}</span>
+        ${isDone?`<span class="meta-badge" style="background:#e8f5e9;color:#2e7d32">✓ Done</span>`:''}
+      </div>
+      <button class="why-toggle" onclick="this.nextElementSibling.classList.toggle('show');this.textContent=this.nextElementSibling.classList.contains('show')?'Hide tip ▲':'💡 Why it matters ▼'">💡 Why it matters ▼</button>
+      <div class="t-why">${t.why}</div>
+      ${t.service?`<div class="service">🔧 ${t.service}</div>`:''}
+    </div></div>`;
+}
+
+function renderSpotlight(){
+  const tasks=tasksForMonth(NOW);
+  const box=document.getElementById("spotTasks");
+  box.innerHTML=tasks.length?tasks.map(t=>taskHTML(t,NOW)).join(""):
+    `<p style="color:var(--muted);padding:10px">No tasks in this category this month. 🎉</p>`;
+}
+
+function renderMonths(){
+  const box=document.getElementById("months");
+  box.innerHTML=ALL.map(m=>{
+    const tasks=allTasksForMonth(m);
+    const dn=tasks.filter(t=>done[key(t.id,m)]).length;
+    const pct=tasks.length?Math.round(dn/tasks.length*100):0;
+    const s=season(m);
+    return `<div class="mcard ${m===NOW?'current':''}" onclick="openMonth(${m})">
+      <div class="mhead season-${s}"><span>${MONTHS[m]}</span><small>${SEASON_LABEL[s]}</small></div>
+      <div class="mbody">
+        <div class="count">${tasks.length} tasks · ${dn} done</div>
+        <div class="bar donerow"><i style="width:${pct}%"></i></div>
+      </div></div>`;
+  }).join("");
+}
+
+/* ===================== MODAL ===================== */
+function openMonth(m){
+  const s=season(m);
+  document.getElementById("modalHead").className="modal-head season-"+s;
+  document.getElementById("modalTitle").innerHTML=`${MONTHS[m]} ${YEAR} &nbsp;·&nbsp; ${SEASON_LABEL[s]}`;
+  const tasks=allTasksForMonth(m);
+  // group by category
+  let html="";
+  Object.keys(CATS).forEach(cat=>{
+    const ct=tasks.filter(t=>t.cat===cat);
+    if(!ct.length)return;
+    html+=`<h3 style="margin:14px 0 8px;display:flex;align-items:center;gap:8px;color:${CATS[cat].col}">${CATS[cat].ico} ${CATS[cat].name}</h3>`;
+    html+=ct.map(t=>taskHTML(t,m)).join("");
+  });
+  document.getElementById("modalBody").innerHTML=html||"<p>No tasks this month.</p>";
+  document.getElementById("modal").classList.add("open");
+  document.getElementById("modal").dataset.month=m;
+}
+function closeModal(){
+  document.getElementById("modal").classList.remove("open");
+  render();
+}
+document.getElementById("modal").onclick=e=>{if(e.target.id==="modal")closeModal();};
+
+/* ===================== TOGGLE ===================== */
+function toggle(id,m){
+  const k=key(id,m);
+  if(done[k]){delete done[k];}else{done[k]={ts:Date.now()};}
+  saveDone();
+  // re-render whichever views are visible
+  if(document.getElementById("modal").classList.contains("open")){
+    openMonth(parseInt(document.getElementById("modal").dataset.month));
+  }
+  render();
+}
+
+/* ===================== RESET ===================== */
+function resetSetup(){
+  document.getElementById("app").style.display="none";
+  document.getElementById("setup").style.display="flex";
+  userState=null;userHome=null;
+  document.querySelectorAll(".opt").forEach(o=>o.classList.remove("sel"));
+  checkReady();
+}
+
+/* ===================== INIT ===================== */
+buildSetup();
+const savedS=localStorage.getItem("ahc_state"), savedH=localStorage.getItem("ahc_home");
+if(savedS&&savedH){
+  userState=savedS;userHome=savedH;
+  document.getElementById("setup").style.display="none";
+  document.getElementById("app").style.display="block";
+  render();
+}
+</script>
+</body>
+</html>
